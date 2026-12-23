@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pen Motion Handwriting Studio — 9:16 HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #071318;
+      --panel: #0d1f26;
+      --panel-2: #112932;
+      --border: #1e3f4c;
+      --text: #e6f4f6;
+      --muted: #8ab0bc;
+      --cyan: #2dd4bf;
+      --cyan-soft: #ccfbf1;
+      --orange: #f97316;
+      --danger: #ef4444;
+      --paper: #fbf7ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 900px) {
+      .app-shell {
+        grid-template-columns: minmax(340px, 430px) 1fr;
+        align-items: start;
+        padding: 18px;
+        gap: 20px;
+      }
+    }
+
+    /* Header */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #0c222a, #0a1920);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: radial-gradient(circle at center, #2dd4bf 0%, #0f766e 65%, #0b252c 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-dot svg {
+      width: 20px;
+      height: 20px;
+      stroke: #fff;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #09181e;
+      border: 1px solid var(--border);
+      color: var(--cyan-soft);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-dot.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .status-dot.rec { background: var(--danger); box-shadow: 0 0 8px var(--danger); animation: pulse 1s infinite; }
+    .status-dot.warn { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Stage (9:16 Canvas) */
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 9 / 16;
+      background: #040c10;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #hudCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tap-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(7, 19, 24, 0.82);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: var(--cyan-soft);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      transition: opacity 0.25s;
+    }
+
+    .tap-hint.hidden {
+      opacity: 0;
+    }
+
+    /* Playback bar for uploaded video */
+    .playback-bar {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .playback-bar.visible {
+      display: flex;
+    }
+
+    .pb-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pb-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 78px;
+      text-align: right;
+    }
+
+    /* Controls Column */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      border-color: #2dd4bf;
+      color: #03201e;
+    }
+
+    .btn-orange {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      border-color: #fb923c;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      border-color: #f87171;
+      color: #fff;
+    }
+
+    .btn-tab.active {
+      background: rgba(45, 212, 191, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan-soft);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    /* Sliders & Toggles */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .control-label strong {
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #09181e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-chip input {
+      accent-color: var(--cyan);
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    /* Audio Meter */
+    .meter-box {
+      background: #08151b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: #0f252e;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2dd4bf, #f97316);
+      transition: width 0.05s linear;
+    }
+
+    .meter-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 6px #fff;
+      left: 22%;
+    }
+
+    .meter-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pen-state-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    .pen-state-badge.down {
+      background: rgba(249, 115, 22, 0.22);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.6);
+    }
+
+    /* Inputs */
+    .text-input, .select-input {
+      width: 100%;
+      background: #08151b;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .ai-log {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--cyan-soft);
+      background: #08151b;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      min-height: 38px;
+    }
+
+    .tips-box {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .tips-box ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+
+    .tips-box li {
+      margin-bottom: 4px;
+    }
+
+    .https-warn {
+      display: none;
+      grid-column: 1 / -1;
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      color: #fed7aa;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .https-warn.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="httpsWarn" class="https-warn">
+      <strong>Info Izin Kamera/Mikrofon:</strong> Halaman ini dibuka lewat protokol <code>file://</code> atau non-HTTPS. Fitur <strong>Upload Video</strong> tetap berjalan penuh, namun <strong>Kamera Live &amp; Mikrofon</strong> di HP memerlukan <strong>HTTPS</strong> (seperti GitHub Pages) atau <code>localhost</code>.
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+            <circle cx="12" cy="12" r="8"></circle>
+            <circle cx="12" cy="12" r="2.2" fill="#fff"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Pen Motion Handwriting Studio</div>
+          <div class="brand-sub">Visual Lever Tracking + 1.5–8 kHz Audio Scratch + 9:16 HUD</div>
+        </div>
+      </div>
+      <div class="status-pill">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">IDLE</span>
+      </div>
+    </header>
+
+    <!-- LEFT: 9:16 LIVE HUD CANVAS -->
+    <section class="stage-col">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="hudCanvas" width="720" height="1280"></canvas>
+        <div id="tapHint" class="tap-hint">1. Pilih Video/Kamera • 2. Ketuk ujung atas pulpen</div>
+      </div>
+
+      <!-- Video Playback Bar (Upload Mode) -->
+      <div id="playbackBar" class="playback-bar">
+        <div class="pb-row">
+          <button id="btnPlayPause" class="btn btn-primary btn-sm">▶ Play</button>
+          <input id="seekSlider" type="range" min="0" max="1000" value="0" />
+          <span id="pbTime" class="pb-time">00:00 / 00:00</span>
+        </div>
+        <div class="pb-row" style="justify-content: space-between;">
+          <div style="display:flex; gap:6px;">
+            <button id="btnSpeedHalf" class="btn btn-sm">0.5x</button>
+            <button id="btnSpeedNorm" class="btn btn-sm btn-tab active">1.0x</button>
+            <button id="btnRestartVid" class="btn btn-sm">↺ Ulang</button>
+          </div>
+          <span style="font-size:11px; color:var(--muted);">Jeda video untuk tap kunci lebih mudah</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS -->
+    <section class="controls-col">
+      <!-- 1. Source Selection -->
+      <div class="card">
+        <h2 class="card-title">1. Sumber Video &amp; Ekspor 9:16</h2>
+        <div class="tabs">
+          <button id="tabUpload" class="btn btn-tab active">📁 Upload Video</button>
+          <button id="tabCamera" class="btn btn-tab">📷 Kamera Live</button>
+        </div>
+
+        <div id="panelUpload" class="btn-grid-2">
+          <button id="btnPickVideo" class="btn btn-primary">Pilih Video</button>
+          <input id="videoInput" class="hidden-input" type="file" accept="video/*" />
+          <button id="btnRecordUpload" class="btn btn-orange" disabled>⏺ Rekam 9:16</button>
+        </div>
+
+        <div id="panelCamera" class="btn-grid-3" style="display:none;">
+          <button id="btnStartCam" class="btn btn-primary">Mulai Cam</button>
+          <button id="btnFlipCam" class="btn" disabled>🔄 Putar</button>
+          <button id="btnRecordCam" class="btn btn-orange" disabled>⏺ Rekam</button>
+        </div>
+
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button id="btnUnlock" class="btn btn-sm" style="flex:1;">🎯 Reset Kunci</button>
+          <button id="btnClearInk" class="btn btn-sm" style="flex:1;">🧹 Hapus Goresan</button>
+          <button id="btnNewLine" class="btn btn-sm" style="flex:1;">↵ Baris Baru</button>
+        </div>
+      </div>
+
+      <!-- 2. Audio Scratch Gating -->
+      <div class="card">
+        <h2 class="card-title">
+          <span>2. Sensor Goresan Audio (1.5–8 kHz)</span>
+          <span id="penStateBadge" class="pen-state-badge">PEN UP</span>
+        </h2>
+
+        <div class="meter-box">
+          <div class="meter-meta">
+            <span>Energi Pita Goresan Kertas</span>
+            <span id="audioDbText">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="meterFill" class="meter-fill"></div>
+            <div id="meterThresh" class="meter-thresh"></div>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Ambang Suara Goresan (Threshold)</span>
+            <strong id="valAudioThresh">18%</strong>
+          </div>
+          <input id="audioThresh" type="range" min="3" max="80" value="18" />
+        </div>
+
+        <div class="toggle-grid" style="margin-top:8px; margin-bottom:0;">
+          <label class="toggle-chip">
+            <span>Pakai Gate Audio</span>
+            <input id="chkAudioGate" type="checkbox" checked />
+          </label>
+          <label class="toggle-chip">
+            <span>Override: Selalu Tulis</span>
+            <input id="chkForceDraw" type="checkbox" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Fulcrum Lever Physics & Calibration -->
+      <div class="card">
+        <h2 class="card-title">3. Kalibrasi Fisika Fulcrum &amp; Tracking</h2>
+        <div class="toggle-grid">
+          <label class="toggle-chip">
+            <span>Inversi Lever X (Balik)</span>
+            <input id="chkInvertX" type="checkbox" checked />
+          </label>
+          <label class="toggle-chip">
+            <span>Inversi Lever Y (Balik)</span>
+            <input id="chkInvertY" type="checkbox" checked />
+          </label>
+          <label class="toggle-chip">
+            <span>Mirror Kamera (Selfie)</span>
+            <input id="chkMirror" type="checkbox" />
+          </label>
+          <label class="toggle-chip">
+            <span>Tampilkan HUD 3-Panel</span>
+            <input id="chkShowHud" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Sensitivitas Lever (Skala Goresan)</span>
+            <strong id="valScale">1.8x</strong>
+          </div>
+          <input id="scaleSlider" type="range" min="0.5" max="4.5" step="0.1" value="1.8" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Smoothing Jitter (EMA)</span>
+            <strong id="valSmooth">0.35</strong>
+          </div>
+          <input id="smoothSlider" type="range" min="0.1" max="0.85" step="0.05" value="0.35" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Zoom Panel Atas</span>
+            <strong id="valZoom">3.5x</strong>
+          </div>
+          <input id="zoomSlider" type="range" min="2.0" max="5.0" step="0.25" value="3.5" />
+        </div>
+      </div>
+
+      <!-- 4. AI Vision Decoder (Zero-Backend Gemini API) -->
+      <div class="card">
+        <h2 class="card-title">4. Dekode Tulisan ke Kertas Bergaris</h2>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Gemini API Key (tersimpan lokal di browser)</span>
+            <strong id="keyStatus">Belum diisi</strong>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input id="apiKeyInput" class="text-input" type="password" placeholder="AIzaSy... (opsional untuk dekode otomatis)" />
+            <button id="btnSaveKey" class="btn btn-sm">Simpan</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Model Gemini Vision</span>
+            <strong>Gratis / Flash</strong>
+          </div>
+          <input id="modelInput" class="text-input" type="text" value="gemini-2.5-flash" />
+        </div>
+
+        <div class="btn-grid-2" style="margin-top:8px;">
+          <button id="btnDecodeAI" class="btn btn-primary">✨ Dekode via AI</button>
+          <button id="btnClearText" class="btn">Hapus Teks</button>
+        </div>
+
+        <div class="control-row" style="margin-top:10px;">
+          <div class="control-label">
+            <span>Edit / Ketik Manual Teks Panel Kertas</span>
+            <strong>Sinkron Live</strong>
+          </div>
+          <input id="manualTextInput" class="text-input" type="text" placeholder="Hasil dekode AI muncul di sini (bisa diedit)..." />
+        </div>
+
+        <div id="aiLog" class="ai-log">
+          Siap. Setelah lintasan goresan terbentuk di panel gelap, tekan <strong>Dekode via AI</strong> untuk menerjemahkan pola lintasan menjadi teks rapi.
+        </div>
+      </div>
+
+      <!-- 5. Recording Tips -->
+      <div class="card tips-box">
+        <h2 class="card-title" style="margin-bottom:4px;">Tips Akurasi Dunia Nyata</h2>
+        <ul>
+          <li><strong>Kamera Wajib Diam:</strong> Letakkan HP di tripod atau sandaran meja agar gerak ujung pulpen tidak bercampur goyangan kamera.</li>
+          <li><strong>Kontras Tinggi:</strong> Pakai pulpen dengan tutup/ujung atas yang warnanya kontras terhadap latar belakang (mis. hitam/merah di depan dinding terang).</li>
+          <li><strong>Ruangan Tenang:</strong> Suara goresan kertas berada di pita 1.5–8 kHz. Jika ruangan ramai, aktifkan <em>Override: Selalu Tulis</em> untuk menguji lintasan visualnya saja.</li>
+          <li><strong>Cek Huruf Pertama:</strong> Jika huruf terlihat terbalik kiri-kanan (sering terjadi di kamera depan), ubah centang <em>Inversi Lever X</em> atau <em>Mirror Kamera</em>.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden Video Source Element -->
+  <video id="srcVideo" playsinline webkit-playsinline crossorigin="anonymous" style="display:none;"></video>
+
+  <script>
+    (() => {
+      // ==========================================================
+      // CONSTANTS & STATE
+      // ==========================================================
+      const W = 720;
+      const H = 1280;
+      const TW = 360; // Tracker width (exact 0.5x of W)
+      const TH = 640; // Tracker height (exact 0.5x of H)
+      const PATCH_R = 8; // 17x17 patch
+      const PATCH_SIZE = PATCH_R * 2 + 1;
+      const SEARCH_R = 24;
+
+      const canvas = document.getElementById('hudCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      // Offscreen tracker buffer (exact 9:16 cropped video at 0.5x scale)
+      const trackCanvas = document.createElement('canvas');
+      trackCanvas.width = TW;
+      trackCanvas.height = TH;
+      const trackCtx = trackCanvas.getContext('2d', { willReadFrequently: true });
+
+      // Offscreen full-res video frame buffer (for clean 3.5x zoom without HUD overlap)
+      const frameCanvas = document.createElement('canvas');
+      frameCanvas.width = W;
+      frameCanvas.height = H;
+      const frameCtx = frameCanvas.getContext('2d', { alpha: false });
+
+      // Offscreen export snapshot canvas for Gemini Vision API
+      const aiCanvas = document.createElement('canvas');
+      aiCanvas.width = 640;
+      aiCanvas.height = 360;
+      const aiCtx = aiCanvas.getContext('2d');
+
+      const video = document.getElementById('srcVideo');
+
+      const state = {
+        mode: 'upload', // 'upload' | 'camera'
+        hasSource: false,
+        facingMode: 'environment',
+        mediaStream: null,
+
+        // Tracker state (in tracker coords 0..TW, 0..TH)
+        locked: false,
+        tx: TW / 2,
+        ty: TH / 2,
+        smoothX: TW / 2,
+        smoothY: TH / 2,
+        prevSmoothX: TW / 2,
+        prevSmoothY: TH / 2,
+        vx: 0,
+        vy: 0,
+        confidence: 0,
+        template: null, // Float32Array of length PATCH_SIZE*PATCH_SIZE*3 (zero-mean RGB)
+        lostFrames: 0,
+
+        // Audio Scratch Gate
+        audioCtx: null,
+        analyser: null,
+        freqData: null,
+        videoSourceNode: null,
+        micSourceNode: null,
+        recordAudioDest: null,
+        scratchEnergy: 0, // 0..100
+        penDown: false,
+        penDownHoldMs: 0,
+        lastScratchTime: 0,
+        audioHistory: new Array(40).fill(0),
+
+        // Ink Trajectory (in virtual ink world coordinates)
+        inkX: 0,
+        inkY: 0,
+        strokes: [], // Array of { points: [{x, y, t}], active: boolean }
+        activeStroke: null,
+
+        // Decoded Paper Text
+        decodedFullText: '',
+        decodedVisibleCount: 0,
+        lastCharRevealMs: 0,
+
+        // Recording
+        recorder: null,
+        recordedChunks: [],
+        isRecording: false,
+
+        // Frame loop
+        lastTime: performance.now(),
+        lastVideoTime: -1,
+        frameCount: 0,
+      };
+
+      // ==========================================================
+      // UI ELEMENTS
+      // ==========================================================
+      const el = {
+        httpsWarn: document.getElementById('httpsWarn'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        tapHint: document.getElementById('tapHint'),
+        playbackBar: document.getElementById('playbackBar'),
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        seekSlider: document.getElementById('seekSlider'),
+        pbTime: document.getElementById('pbTime'),
+        btnSpeedHalf: document.getElementById('btnSpeedHalf'),
+        btnSpeedNorm: document.getElementById('btnSpeedNorm'),
+        btnRestartVid: document.getElementById('btnRestartVid'),
+
+        tabUpload: document.getElementById('tabUpload'),
+        tabCamera: document.getElementById('tabCamera'),
+        panelUpload: document.getElementById('panelUpload'),
+        panelCamera: document.getElementById('panelCamera'),
+        btnPickVideo: document.getElementById('btnPickVideo'),
+        videoInput: document.getElementById('videoInput'),
+        btnRecordUpload: document.getElementById('btnRecordUpload'),
+        btnStartCam: document.getElementById('btnStartCam'),
+        btnFlipCam: document.getElementById('btnFlipCam'),
+        btnRecordCam: document.getElementById('btnRecordCam'),
+
+        btnUnlock: document.getElementById('btnUnlock'),
+        btnClearInk: document.getElementById('btnClearInk'),
+        btnNewLine: document.getElementById('btnNewLine'),
+
+        penStateBadge: document.getElementById('penStateBadge'),
+        audioDbText: document.getElementById('audioDbText'),
+        meterFill: document.getElementById('meterFill'),
+        meterThresh: document.getElementById('meterThresh'),
+        audioThresh: document.getElementById('audioThresh'),
+        valAudioThresh: document.getElementById('valAudioThresh'),
+        chkAudioGate: document.getElementById('chkAudioGate'),
+        chkForceDraw: document.getElementById('chkForceDraw'),
+
+        chkInvertX: document.getElementById('chkInvertX'),
+        chkInvertY: document.getElementById('chkInvertY'),
+        chkMirror: document.getElementById('chkMirror'),
+        chkShowHud: document.getElementById('chkShowHud'),
+        scaleSlider: document.getElementById('scaleSlider'),
+        valScale: document.getElementById('valScale'),
+        smoothSlider: document.getElementById('smoothSlider'),
+        valSmooth: document.getElementById('valSmooth'),
+        zoomSlider: document.getElementById('zoomSlider'),
+        valZoom: document.getElementById('valZoom'),
+
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        keyStatus: document.getElementById('keyStatus'),
+        btnSaveKey: document.getElementById('btnSaveKey'),
+        modelInput: document.getElementById('modelInput'),
+        btnDecodeAI: document.getElementById('btnDecodeAI'),
+        btnClearText: document.getElementById('btnClearText'),
+        manualTextInput: document.getElementById('manualTextInput'),
+        aiLog: document.getElementById('aiLog'),
+      };
+
+      // Check HTTPS / localhost for mobile camera warning
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        el.httpsWarn.classList.add('show');
+      }
+
+      // Restore saved Gemini API Key
+      const savedKey = localStorage.getItem('pmhs_gemini_key') || '';
+      if (savedKey) {
+        el.apiKeyInput.value = savedKey;
+        el.keyStatus.textContent = 'Tersimpan';
+      }
+
+      // ==========================================================
+      // HELPERS
+      // ==========================================================
+      function setStatus(text, type = '') {
+        el.statusText.textContent = text;
+        el.statusDot.className = 'status-dot' + (type ? ' ' + type : '');
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      // ==========================================================
+      // WEB AUDIO ENGINE (1.5 kHz - 8 kHz SCRATCH DETECTOR)
+      // ==========================================================
+      async function ensureAudioContext() {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AC();
+          state.analyser = state.audioCtx.createAnalyser();
+          state.analyser.fftSize = 1024;
+          state.analyser.smoothingTimeConstant = 0.45;
+          state.freqData = new Uint8Array(state.analyser.frequencyBinCount);
+          state.recordAudioDest = state.audioCtx.createMediaStreamDestination();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          await state.audioCtx.resume();
+        }
+      }
+
+      async function connectVideoAudio() {
+        await ensureAudioContext();
+        if (state.micSourceNode) {
+          try { state.micSourceNode.disconnect(); } catch (_) {}
+          state.micSourceNode = null;
+        }
+        if (!state.videoSourceNode) {
+          state.videoSourceNode = state.audioCtx.createMediaElementSource(video);
+        }
+        try { state.videoSourceNode.disconnect(); } catch (_) {}
+        state.videoSourceNode.connect(state.analyser);
+        state.videoSourceNode.connect(state.audioCtx.destination);
+        state.videoSourceNode.connect(state.recordAudioDest);
+      }
+
+      async function connectMicAudio(stream) {
+        await ensureAudioContext();
+        if (state.videoSourceNode) {
+          try { state.videoSourceNode.disconnect(); } catch (_) {}
+        }
+        if (state.micSourceNode) {
+          try { state.micSourceNode.disconnect(); } catch (_) {}
+        }
+        const audioTracks = stream.getAudioTracks();
+        if (audioTracks.length > 0) {
+          state.micSourceNode = state.audioCtx.createMediaStreamSource(stream);
+          state.micSourceNode.connect(state.analyser);
+          state.micSourceNode.connect(state.recordAudioDest);
+        }
+      }
+
+      function updateAudioScratch(now) {
+        let energy = 0;
+        if (state.analyser && state.freqData && state.audioCtx && state.audioCtx.state === 'running') {
+          state.analyser.getByteFrequencyData(state.freqData);
+          const sr = state.audioCtx.sampleRate || 48000;
+          const binHz = sr / state.analyser.fftSize;
+          const minBin = Math.max(1, Math.floor(1500 / binHz));
+          const maxBin = Math.min(state.freqData.length - 1, Math.ceil(8000 / binHz));
+          let sum = 0;
+          let peak = 0;
+          let count = 0;
+          for (let i = minBin; i <= maxBin; i++) {
+            const v = state.freqData[i];
+            sum += v;
+            if (v > peak) peak = v;
+            count++;
+          }
+          const avg = count > 0 ? sum / count : 0;
+          // Blend average + peak for crisp scratch onset sensitivity
+          energy = Math.min(100, Math.round(((avg * 0.65 + peak * 0.35) / 255) * 145));
+        }
+
+        state.scratchEnergy = energy;
+        state.audioHistory.push(energy);
+        if (state.audioHistory.length > 40) state.audioHistory.shift();
+
+        el.meterFill.style.width = energy + '%';
+        el.audioDbText.textContent = energy + '%';
+
+        const thresh = Number(el.audioThresh.value);
+        const forceDraw = el.chkForceDraw.checked;
+        const useAudio = el.chkAudioGate.checked;
+
+        if (forceDraw || !useAudio) {
+          state.penDown = true;
+        } else {
+          if (energy >= thresh) {
+            state.penDown = true;
+            state.lastScratchTime = now;
+          } else if (now - state.lastScratchTime > 140) {
+            // 140ms release hysteresis prevents micro-gaps inside continuous strokes
+            state.penDown = false;
+          }
+        }
+
+        el.penStateBadge.textContent = state.penDown ? 'PEN DOWN' : 'PEN UP';
+        el.penStateBadge.className = 'pen-state-badge' + (state.penDown ? ' down' : '');
+      }
+
+      // ==========================================================
+      // VISUAL TRACKER (ZERO-MEAN RGB PATCH MATCHING + SUBPIXEL)
+      // ==========================================================
+      function extractZeroMeanPatch(imgData, cx, cy) {
+        const data = imgData.data;
+        const out = new Float32Array(PATCH_SIZE * PATCH_SIZE * 3);
+        let sumR = 0, sumG = 0, sumB = 0;
+        const n = PATCH_SIZE * PATCH_SIZE;
+        let idx = 0;
+        for (let dy = -PATCH_R; dy <= PATCH_R; dy++) {
+          const py = Math.max(0, Math.min(TH - 1, Math.round(cy + dy)));
+          for (let dx = -PATCH_R; dx <= PATCH_R; dx++) {
+            const px = Math.max(0, Math.min(TW - 1, Math.round(cx + dx)));
+            const p = (py * TW + px) * 4;
+            const r = data[p], g = data[p + 1], b = data[p + 2];
+            out[idx++] = r;
+            out[idx++] = g;
+            out[idx++] = b;
+            sumR += r; sumG += g; sumB += b;
+          }
+        }
+        const mR = sumR / n, mG = sumG / n, mB = sumB / n;
+        for (let i = 0; i < out.length; i += 3) {
+          out[i] -= mR;
+          out[i + 1] -= mG;
+          out[i + 2] -= mB;
+        }
+        return out;
+      }
+
+      function computePatchZSAD(data, tpl, cx, cy, step = 1) {
+        let sumR = 0, sumG = 0, sumB = 0;
+        let count = 0;
+        for (let dy = -PATCH_R; dy <= PATCH_R; dy += step) {
+          const py = cy + dy;
+          const rowOff = py * TW;
+          for (let dx = -PATCH_R; dx <= PATCH_R; dx += step) {
+            const p = (rowOff + (cx + dx)) * 4;
+            sumR += data[p];
+            sumG += data[p + 1];
+            sumB += data[p + 2];
+            count++;
+          }
+        }
+        const mR = sumR / count;
+        const mG = sumG / count;
+        const mB = sumB / count;
+
+        let sad = 0;
+        for (let dy = -PATCH_R; dy <= PATCH_R; dy += step) {
+          const py = cy + dy;
+          const rowOff = py * TW;
+          const tRow = (dy + PATCH_R) * PATCH_SIZE;
+          for (let dx = -PATCH_R; dx <= PATCH_R; dx += step) {
+            const p = (rowOff + (cx + dx)) * 4;
+            const ti = (tRow + (dx + PATCH_R)) * 3;
+            sad += Math.abs((data[p] - mR) - tpl[ti])
+                 + Math.abs((data[p + 1] - mG) - tpl[ti + 1])
+                 + Math.abs((data[p + 2] - mB) - tpl[ti + 2]);
+          }
+        }
+        return sad / (count * 3); // Average channel error (0..255)
+      }
+
+      function lockTargetAtCanvas(canvasX, canvasY) {
+        if (!state.hasSource) return;
+        renderVideoToBuffers();
+        const imgData = trackCtx.getImageData(0, 0, TW, TH);
+        const tx = Math.max(PATCH_R + 2, Math.min(TW - PATCH_R - 3, Math.round(canvasX * (TW / W))));
+        const ty = Math.max(PATCH_R + 2, Math.min(TH - PATCH_R - 3, Math.round(canvasY * (TH / H))));
+
+        state.template = extractZeroMeanPatch(imgData, tx, ty);
+        state.tx = tx;
+        state.ty = ty;
+        state.smoothX = tx;
+        state.smoothY = ty;
+        state.prevSmoothX = tx;
+        state.prevSmoothY = ty;
+        state.vx = 0;
+        state.vy = 0;
+        state.confidence = 1.0;
+        state.lostFrames = 0;
+        state.locked = true;
+        state.activeStroke = null;
+
+        el.tapHint.classList.add('hidden');
+        setStatus('LOCKED', 'active');
+      }
+
+      function stepTracker(now) {
+        if (!state.locked || !state.template) return;
+
+        // Avoid reprocessing identical paused video frame
+        if (state.mode === 'upload' && video.paused) {
+          return;
+        }
+
+        const imgData = trackCtx.getImageData(0, 0, TW, TH);
+        const data = imgData.data;
+
+        const minX = PATCH_R + 1;
+        const maxX = TW - PATCH_R - 2;
+        const minY = PATCH_R + 1;
+        const maxY = TH - PATCH_R - 2;
+
+        // Predict slightly with damped velocity
+        const predX = Math.max(minX, Math.min(maxX, Math.round(state.tx + state.vx * 0.4)));
+        const predY = Math.max(minY, Math.min(maxY, Math.round(state.ty + state.vy * 0.4)));
+
+        const sx0 = Math.max(minX, predX - SEARCH_R);
+        const sx1 = Math.min(maxX, predX + SEARCH_R);
+        const sy0 = Math.max(minY, predY - SEARCH_R);
+        const sy1 = Math.min(maxY, predY + SEARCH_R);
+
+        // Coarse search (step 2, subsampled patch step 2)
+        let bestX = predX;
+        let bestY = predY;
+        let bestErr = Infinity;
+        for (let y = sy0; y <= sy1; y += 2) {
+          for (let x = sx0; x <= sx1; x += 2) {
+            const err = computePatchZSAD(data, state.template, x, y, 2);
+            if (err < bestErr) {
+              bestErr = err;
+              bestX = x;
+              bestY = y;
+            }
+          }
+        }
+
+        // Fine search around coarse best (full patch)
+        let fineX = bestX;
+        let fineY = bestY;
+        let fineErr = Infinity;
+        const fx0 = Math.max(minX, bestX - 2);
+        const fx1 = Math.min(maxX, bestX + 2);
+        const fy0 = Math.max(minY, bestY - 2);
+        const fy1 = Math.min(maxY, bestY + 2);
+        for (let y = fy0; y <= fy1; y++) {
+          for (let x = fx0; x <= fx1; x++) {
+            const err = computePatchZSAD(data, state.template, x, y, 1);
+            if (err < fineErr) {
+              fineErr = err;
+              fineX = x;
+              fineY = y;
+            }
+          }
+        }
+
+        // Parabolic sub-pixel refinement
+        let subX = fineX;
+        let subY = fineY;
+        if (fineX > minX && fineX < maxX) {
+          const eL = computePatchZSAD(data, state.template, fineX - 1, fineY, 1);
+          const eR = computePatchZSAD(data, state.template, fineX + 1, fineY, 1);
+          const denom = (eL - 2 * fineErr + eR);
+          if (Math.abs(denom) > 0.001) {
+            subX += Math.max(-0.5, Math.min(0.5, 0.5 * (eL - eR) / denom));
+          }
+        }
+        if (fineY > minY && fineY < maxY) {
+          const eU = computePatchZSAD(data, state.template, fineX, fineY - 1, 1);
+          const eD = computePatchZSAD(data, state.template, fineX, fineY + 1, 1);
+          const denom = (eU - 2 * fineErr + eD);
+          if (Math.abs(denom) > 0.001) {
+            subY += Math.max(-0.5, Math.min(0.5, 0.5 * (eU - eD) / denom));
+          }
+        }
+
+        // Convert error to 0..1 confidence score
+        const conf = Math.max(0, Math.min(1, 1 - fineErr / 58));
+        state.confidence = conf;
+
+        if (conf > 0.40) {
+          state.lostFrames = 0;
+          state.vx = subX - state.tx;
+          state.vy = subY - state.ty;
+          state.tx = subX;
+          state.ty = subY;
+
+          // Gentle adaptive template update when high confidence
+          if (conf > 0.76) {
+            const fresh = extractZeroMeanPatch(imgData, subX, subY);
+            const alpha = 0.06;
+            for (let i = 0; i < state.template.length; i++) {
+              state.template[i] = state.template[i] * (1 - alpha) + fresh[i] * alpha;
+            }
+          }
+
+          // EMA Smoothing
+          const smoothAlpha = 1 - Number(el.smoothSlider.value); // lower slider = crisper, higher = smoother
+          state.prevSmoothX = state.smoothX;
+          state.prevSmoothY = state.smoothY;
+          state.smoothX = state.smoothX * (1 - smoothAlpha) + state.tx * smoothAlpha;
+          state.smoothY = state.smoothY * (1 - smoothAlpha) + state.ty * smoothAlpha;
+
+          // Fulcrum Lever Inversion
+          const rawDx = state.smoothX - state.prevSmoothX;
+          const rawDy = state.smoothY - state.prevSmoothY;
+          const speed = Math.hypot(rawDx, rawDy);
+
+          // Micro-jitter deadzone
+          if (speed > 0.22 && speed < 30) {
+            const scale = Number(el.scaleSlider.value);
+            const signX = el.chkInvertX.checked ? -1 : 1;
+            const signY = el.chkInvertY.checked ? -1 : 1;
+            const dxNib = signX * scale * rawDx;
+            const dyNib = signY * scale * rawDy;
+
+            state.inkX += dxNib;
+            state.inkY += dyNib;
+
+            if (state.penDown) {
+              if (!state.activeStroke) {
+                state.activeStroke = { points: [{ x: state.inkX - dxNib, y: state.inkY - dyNib, t: now }] };
+                state.strokes.push(state.activeStroke);
+                // Keep memory bounded for long sessions
+                if (state.strokes.length > 260) state.strokes.shift();
+              }
+              state.activeStroke.points.push({ x: state.inkX, y: state.inkY, t: now });
+            } else {
+              state.activeStroke = null;
+            }
+          } else if (!state.penDown) {
+            state.activeStroke = null;
+          }
+
+          if (!state.isRecording) setStatus('TRACKING', 'active');
+        } else {
+          state.lostFrames++;
+          state.activeStroke = null;
+          if (!state.isRecording) setStatus('RE-LOCK?', 'warn');
+        }
+      }
+
+      // ==========================================================
+      // COVER-FIT VIDEO RENDERER INTO 9:16 BUFFERS
+      // ==========================================================
+      function renderVideoToBuffers() {
+        if (!state.hasSource || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+          frameCtx.fillStyle = '#071318';
+          frameCtx.fillRect(0, 0, W, H);
+          return false;
+        }
+
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const targetRatio = W / H; // 9/16
+        const srcRatio = vw / vh;
+
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (srcRatio > targetRatio) {
+          sw = vh * targetRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / targetRatio;
+          sy = (vh - sh) / 2;
+        }
+
+        const mirror = el.chkMirror.checked;
+
+        frameCtx.save();
+        if (mirror) {
+          frameCtx.translate(W, 0);
+          frameCtx.scale(-1, 1);
+        }
+        frameCtx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+        frameCtx.restore();
+
+        trackCtx.drawImage(frameCanvas, 0, 0, TW, TH);
+        return true;
+      }
+
+      // ==========================================================
+      // 3-PANEL REELS 9:16 HUD RENDERER
+      // ==========================================================
+      function drawReticle(c, cx, cy, rOuter, rInner, color = '#2DD4BF') {
+        c.save();
+        c.strokeStyle = color;
+        c.lineWidth = 2.4;
+
+        // Outer concentric ring
+        c.beginPath();
+        c.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        c.stroke();
+
+        // Inner dashed/subtle ring
+        c.globalAlpha = 0.72;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(cx, cy, rInner, 0, Math.PI * 2);
+        c.stroke();
+
+        // 4 short crosshair ticks
+        c.globalAlpha = 0.9;
+        const tickIn = rOuter + 3;
+        const tickOut = rOuter + 10;
+        c.beginPath();
+        c.moveTo(cx - tickOut, cy); c.lineTo(cx - tickIn, cy);
+        c.moveTo(cx + tickIn, cy); c.lineTo(cx + tickOut, cy);
+        c.moveTo(cx, cy - tickOut); c.lineTo(cx, cy - tickIn);
+        c.moveTo(cx, cy + tickIn); c.lineTo(cx, cy + tickOut);
+        c.stroke();
+
+        // Crisp white center dot
+        c.globalAlpha = 1;
+        c.fillStyle = '#FFFFFF';
+        c.beginPath();
+        c.arc(cx, cy, 3.6, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawTrajectoryInRect(c, x, y, w, h, strokes, isDark = true) {
+        c.save();
+        c.beginPath();
+        c.rect(x, y, w, h);
+        c.clip();
+
+        // Background
+        c.fillStyle = isDark ? '#0B252C' : '#FFFFFF';
+        c.fillRect(x, y, w, h);
+
+        // Subtle grid
+        if (isDark) {
+          c.strokeStyle = 'rgba(45, 212, 191, 0.09)';
+          c.lineWidth = 1;
+          for (let gx = x + 24; gx < x + w; gx += 24) {
+            c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, y + h); c.stroke();
+          }
+          for (let gy = y + 24; gy < y + h; gy += 24) {
+            c.beginPath(); c.moveTo(x, gy); c.lineTo(x + w, gy); c.stroke();
+          }
+        }
+
+        // Compute bounding box of all strokes for smart auto-framing
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        let totalPts = 0;
+        for (const s of strokes) {
+          for (const p of s.points) {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+            totalPts++;
+          }
+        }
+
+        if (totalPts < 2) {
+          if (isDark) {
+            c.fillStyle = 'rgba(204, 251, 241, 0.45)';
+            c.font = '500 13px "JetBrains Mono", monospace';
+            c.textAlign = 'center';
+            c.fillText('Menunggu goresan pulpen...', x + w / 2, y + h / 2 + 4);
+          }
+          c.restore();
+          return;
+        }
+
+        const pad = 22;
+        const bw = Math.max(40, maxX - minX);
+        const bh = Math.max(30, maxY - minY);
+        const scale = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh, 2.2);
+        const cxWorld = (minX + maxX) / 2;
+        const cyWorld = (minY + maxY) / 2;
+        const cxBox = x + w / 2;
+        const cyBox = y + h / 2;
+
+        const mapX = (wx) => cxBox + (wx - cxWorld) * scale;
+        const mapY = (wy) => cyBox + (wy - cyWorld) * scale;
+
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+
+        for (let si = 0; si < strokes.length; si++) {
+          const pts = strokes[si].points;
+          if (pts.length < 2) continue;
+          const isLast = (si === strokes.length - 1) && state.activeStroke === strokes[si];
+
+          c.beginPath();
+          c.moveTo(mapX(pts[0].x), mapY(pts[0].y));
+          for (let i = 1; i < pts.length; i++) {
+            c.lineTo(mapX(pts[i].x), mapY(pts[i].y));
+          }
+
+          if (isDark) {
+            c.strokeStyle = isLast ? '#F97316' : '#CCFBF1';
+            c.lineWidth = isLast ? 3.2 : 2.5;
+            if (isLast) {
+              c.shadowColor = 'rgba(249, 115, 22, 0.65)';
+              c.shadowBlur = 8;
+            } else {
+              c.shadowColor = 'rgba(45, 212, 191, 0.35)';
+              c.shadowBlur = 4;
+            }
+          } else {
+            // High-contrast ink for Gemini Vision API snapshot
+            c.strokeStyle = '#0F172A';
+            c.lineWidth = 4.2;
+            c.shadowBlur = 0;
+          }
+          c.stroke();
+        }
+        c.shadowBlur = 0;
+
+        // Active nib dot
+        if (isDark && state.strokes.length > 0) {
+          const lastStroke = state.strokes[state.strokes.length - 1];
+          const lp = lastStroke.points[lastStroke.points.length - 1];
+          c.fillStyle = state.penDown ? '#F97316' : '#2DD4BF';
+          c.beginPath();
+          c.arc(mapX(lp.x), mapY(lp.y), 4.2, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        c.restore();
+      }
+
+      function drawDecodedPaper(c, x, y, w, h, now) {
+        c.save();
+        c.beginPath();
+        c.rect(x, y, w, h);
+        c.clip();
+
+        // Warm cream paper
+        c.fillStyle = '#FBF7EE';
+        c.fillRect(x, y, w, h);
+
+        // Horizontal ruled lines
+        const lineStep = 30;
+        c.strokeStyle = '#D6D3C9';
+        c.lineWidth = 1.1;
+        for (let ly = y + 34; ly < y + h; ly += lineStep) {
+          c.beginPath();
+          c.moveTo(x, ly);
+          c.lineTo(x + w, ly);
+          c.stroke();
+        }
+
+        // Subtle left red notebook margin
+        c.strokeStyle = 'rgba(239, 68, 68, 0.22)';
+        c.beginPath();
+        c.moveTo(x + 22, y);
+        c.lineTo(x + 22, y + h);
+        c.stroke();
+
+        // Progressive letter reveal synced smoothly
+        const full = state.decodedFullText || '';
+        if (state.decodedVisibleCount < full.length && now - state.lastCharRevealMs > 75) {
+          state.decodedVisibleCount++;
+          state.lastCharRevealMs = now;
+        }
+
+        const visible = full.slice(0, state.decodedVisibleCount);
+
+        if (!visible) {
+          c.fillStyle = '#9C9688';
+          c.font = '500 13px Inter, sans-serif';
+          c.fillText('Teks hasil dekode tampil di sini...', x + 30, y + 30);
+          c.restore();
+          return;
+        }
+
+        // Wrap text nicely onto ruled lines
+        c.font = '700 28px "Caveat", "Segoe Script", cursive, sans-serif';
+        const maxLineW = w - 42;
+        const words = visible.split(/(\s+)/);
+        const lines = [];
+        let cur = '';
+        for (const token of words) {
+          if (token.includes('\n')) {
+            const parts = token.split('\n');
+            cur += parts[0];
+            lines.push(cur);
+            for (let k = 1; k < parts.length - 1; k++) lines.push(parts[k]);
+            cur = parts[parts.length - 1];
+            continue;
+          }
+          const test = cur + token;
+          if (c.measureText(test).width > maxLineW && cur.trim().length > 0) {
+            lines.push(cur);
+            cur = token.trimStart();
+          } else {
+            cur = test;
+          }
+        }
+        if (cur.length > 0) lines.push(cur);
+
+        // Show up to last 4 lines so newest writing stays visible
+        const maxLines = Math.floor((h - 14) / lineStep);
+        const startIdx = Math.max(0, lines.length - maxLines);
+
+        for (let li = startIdx; li < lines.length; li++) {
+          const lineStr = lines[li];
+          const baselineY = y + 30 + (li - startIdx) * lineStep;
+          const isLastLine = (li === lines.length - 1);
+
+          if (isLastLine && lineStr.length > 0) {
+            const head = lineStr.slice(0, -1);
+            const tail = lineStr.slice(-1);
+            c.fillStyle = '#1E293B';
+            c.fillText(head, x + 30, baselineY);
+            const headW = c.measureText(head).width;
+            // Highlight newest character in coral-orange (#F97316)
+            c.fillStyle = '#F97316';
+            c.fillText(tail, x + 30 + headW, baselineY);
+          } else {
+            c.fillStyle = '#1E293B';
+            c.fillText(lineStr, x + 30, baselineY);
+          }
+        }
+
+        c.restore();
+      }
+
+      function renderHUD(now) {
+        const hasFrame = renderVideoToBuffers();
+        if (hasFrame) {
+          ctx.drawImage(frameCanvas, 0, 0, W, H);
+        } else {
+          // Clean dark studio placeholder
+          const grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, '#0B222A');
+          grad.addColorStop(1, '#061116');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = 'rgba(204, 251, 241, 0.85)';
+          ctx.font = '700 26px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Pen Motion Studio 9:16', W / 2, H / 2 - 20);
+          ctx.fillStyle = 'rgba(138, 176, 188, 0.85)';
+          ctx.font = '500 17px Inter, sans-serif';
+          ctx.fillText('Pilih Upload Video atau Kamera Live', W / 2, H / 2 + 16);
+          ctx.fillText('lalu ketuk ujung atas pulpen di layar', W / 2, H / 2 + 44);
+          ctx.textAlign = 'left';
+        }
+
+        const px = state.smoothX * (W / TW);
+        const py = state.smoothY * (H / TH);
+
+        // Main Frame Reticle
+        if (state.locked) {
+          const retColor = state.confidence > 0.45 ? '#2DD4BF' : '#F97316';
+          drawReticle(ctx, px, py, 24, 13, retColor);
+        }
+
+        // Floating 3-Panel Card (top-left, ~39% width = 282px)
+        if (!el.chkShowHud.checked) return;
+
+        const cardX = 24;
+        const cardY = 28;
+        const cardW = 282;
+        const hZoom = 186;
+        const hTraj = 166;
+        const hPaper = 152;
+        const cardH = hZoom + hTraj + hPaper;
+
+        ctx.save();
+        // Drop shadow
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        roundRectPath(ctx, cardX, cardY, cardW, cardH, 18);
+        ctx.fillStyle = '#0B252C';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Clip entire floating card
+        roundRectPath(ctx, cardX, cardY, cardW, cardH, 18);
+        ctx.clip();
+
+        // --------------------------------------------------------
+        // PANEL 1 (TOP): LIVE ZOOM (3.5x centered on pen top)
+        // --------------------------------------------------------
+        const zoomFactor = Number(el.zoomSlider.value);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cardX, cardY, cardW, hZoom);
+        ctx.clip();
+
+        ctx.fillStyle = '#07181E';
+        ctx.fillRect(cardX, cardY, cardW, hZoom);
+
+        if (hasFrame) {
+          const cropW = cardW / zoomFactor;
+          const cropH = hZoom / zoomFactor;
+          const srcX = Math.max(0, Math.min(W - cropW, px - cropW / 2));
+          const srcY = Math.max(0, Math.min(H - cropH, py - cropH / 2));
+          ctx.drawImage(frameCanvas, srcX, srcY, cropW, cropH, cardX, cardY, cardW, hZoom);
+        }
+
+        // Reticle + Velocity Direction Vector inside Live Zoom
+        const zcx = cardX + cardW / 2;
+        const zcy = cardY + hZoom / 2;
+        drawReticle(ctx, zcx, zcy, 28, 15, state.locked ? '#2DD4BF' : '#94A3B8');
+
+        if (state.locked) {
+          const vecLen = Math.hypot(state.vx, state.vy);
+          if (vecLen > 0.35) {
+            const amp = Math.min(48, vecLen * 9);
+            const ang = Math.atan2(state.vy, state.vx);
+            const ex = zcx + Math.cos(ang) * amp;
+            const ey = zcy + Math.sin(ang) * amp;
+            ctx.strokeStyle = '#F97316';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(zcx, zcy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+
+            // Arrowhead
+            ctx.fillStyle = '#F97316';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Top mini label pill
+        ctx.fillStyle = 'rgba(7, 19, 24, 0.72)';
+        roundRectPath(ctx, cardX + 10, cardY + 10, 118, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = state.locked ? '#2DD4BF' : '#F97316';
+        ctx.beginPath();
+        ctx.arc(cardX + 21, cardY + 21, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#CCFBF1';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(state.locked ? `ZOOM ${zoomFactor.toFixed(1)}x` : 'TAP PULPEN', cardX + 31, cardY + 25);
+        ctx.restore();
+
+        // Divider 1
+        ctx.fillStyle = 'rgba(45, 212, 191, 0.35)';
+        ctx.fillRect(cardX, cardY + hZoom - 1, cardW, 2);
+
+        // --------------------------------------------------------
+        // PANEL 2 (MIDDLE): RAW TRAJECTORY (DARK TEAL #0B252C)
+        // --------------------------------------------------------
+        const trajY = cardY + hZoom;
+        drawTrajectoryInRect(ctx, cardX, trajY, cardW, hTraj, state.strokes, true);
+
+        // Mini live audio waveform strip in bottom-right of Panel 2
+        const wfW = 84;
+        const wfH = 20;
+        const wfX = cardX + cardW - wfW - 10;
+        const wfY = trajY + hTraj - wfH - 8;
+        ctx.fillStyle = 'rgba(7, 19, 24, 0.65)';
+        roundRectPath(ctx, wfX - 4, wfY - 4, wfW + 8, wfH + 8, 6);
+        ctx.fill();
+        const barW = wfW / state.audioHistory.length;
+        for (let i = 0; i < state.audioHistory.length; i++) {
+          const v = state.audioHistory[i] / 100;
+          const bh = Math.max(2, v * wfH);
+          ctx.fillStyle = state.audioHistory[i] >= Number(el.audioThresh.value) ? '#F97316' : '#2DD4BF';
+          ctx.fillRect(wfX + i * barW, wfY + (wfH - bh), Math.max(1.2, barW - 0.7), bh);
+        }
+
+        // Small panel label
+        ctx.fillStyle = 'rgba(204, 251, 241, 0.6)';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText(state.penDown ? 'RAW STROKE • SCRATCH ON' : 'RAW STROKE • IDLE', cardX + 10, trajY + 16);
+
+        // Divider 2
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.fillRect(cardX, trajY + hTraj - 1, cardW, 2);
+
+        // --------------------------------------------------------
+        // PANEL 3 (BOTTOM): DECODED PAPER (#FBF7EE)
+        // --------------------------------------------------------
+        const paperY = trajY + hTraj;
+        drawDecodedPaper(ctx, cardX, paperY, cardW, hPaper, now);
+
+        // Outer border of 3-panel card
+        ctx.restore();
+        ctx.save();
+        roundRectPath(ctx, cardX, cardY, cardW, cardH, 18);
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Recording indicator on canvas border (only subtle dot in top-right)
+        if (state.isRecording) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          roundRectPath(ctx, W - 96, 28, 72, 28, 14);
+          ctx.fill();
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.arc(W - 78, 42, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillText('REC', W - 66, 46);
+          ctx.restore();
+        }
+      }
+
+      // ==========================================================
+      // MAIN ANIMATION LOOP
+      // ==========================================================
+      function tick(now) {
+        updateAudioScratch(now);
+        stepTracker(now);
+        renderHUD(now);
+
+        // Update playback scrubber in upload mode
+        if (state.mode === 'upload' && state.hasSource && isFinite(video.duration) && video.duration > 0) {
+          if (!video.paused) {
+            el.seekSlider.value = Math.round((video.currentTime / video.duration) * 1000);
+          }
+          el.pbTime.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // ==========================================================
+      // CANVAS TAP-TO-LOCK HANDLER
+      // ==========================================================
+      canvas.addEventListener('pointerdown', async (e) => {
+        await ensureAudioContext();
+        if (!state.hasSource) return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * W;
+        const cy = ((e.clientY - rect.top) / rect.height) * H;
+        lockTargetAtCanvas(cx, cy);
+      });
+
+      // ==========================================================
+      // MODE SWITCHING & MEDIA INPUTS
+      // ==========================================================
+      function stopCamera() {
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach((t) => t.stop());
+          state.mediaStream = null;
+        }
+      }
+
+      el.tabUpload.addEventListener('click', () => {
+        stopCamera();
+        state.mode = 'upload';
+        el.tabUpload.classList.add('active');
+        el.tabCamera.classList.remove('active');
+        el.panelUpload.style.display = 'grid';
+        el.panelCamera.style.display = 'none';
+        if (video.src && !video.srcObject) {
+          el.playbackBar.classList.add('visible');
+        }
+      });
+
+      el.tabCamera.addEventListener('click', () => {
+        video.pause();
+        state.mode = 'camera';
+        el.tabCamera.classList.add('active');
+        el.tabUpload.classList.remove('active');
+        el.panelUpload.style.display = 'none';
+        el.panelCamera.style.display = 'grid';
+        el.playbackBar.classList.remove('visible');
+      });
+
+      // Upload Video
+      el.btnPickVideo.addEventListener('click', () => el.videoInput.click());
+      el.videoInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        stopCamera();
+        video.onloadeddata = async () => {
+          state.hasSource = true;
+          state.locked = false;
+          el.playbackBar.classList.add('visible');
+          el.btnRecordUpload.disabled = false;
+          el.tapHint.textContent = 'Ketuk ujung atas pulpen, lalu tekan ▶ Play';
+          el.tapHint.classList.remove('hidden');
+          try { video.currentTime = 0.05; } catch (_) {}
+          setStatus('VIDEO SIAP', 'active');
+        };
+
+        video.srcObject = null;
+        video.src = URL.createObjectURL(file);
+        video.muted = false;
+        video.loop = false;
+        video.load();
+      });
+
+      el.btnPlayPause.addEventListener('click', async () => {
+        if (!state.hasSource) return;
+        await connectVideoAudio();
+        if (video.paused) {
+          await video.play();
+          el.btnPlayPause.textContent = '⏸ Pause';
+        } else {
+          video.pause();
+          el.btnPlayPause.textContent = '▶ Play';
+        }
+      });
+
+      video.addEventListener('ended', () => {
+        el.btnPlayPause.textContent = '▶ Play';
+        if (state.isRecording) stopRecording();
+      });
+
+      el.seekSlider.addEventListener('input', () => {
+        if (!isFinite(video.duration)) return;
+        video.currentTime = (Number(el.seekSlider.value) / 1000) * video.duration;
+        state.activeStroke = null;
+      });
+
+      el.btnSpeedHalf.addEventListener('click', () => {
+        video.playbackRate = 0.5;
+        el.btnSpeedHalf.classList.add('btn-tab', 'active');
+        el.btnSpeedNorm.classList.remove('active');
+      });
+
+      el.btnSpeedNorm.addEventListener('click', () => {
+        video.playbackRate = 1.0;
+        el.btnSpeedNorm.classList.add('btn-tab', 'active');
+        el.btnSpeedHalf.classList.remove('active');
+      });
+
+      el.btnRestartVid.addEventListener('click', () => {
+        video.currentTime = 0;
+        state.strokes = [];
+        state.activeStroke = null;
+        state.inkX = 0;
+        state.inkY = 0;
+      });
+
+      // Live Camera
+      async function startCamera() {
+        try {
+          stopCamera();
+          await ensureAudioContext();
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: state.facingMode,
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+          state.mediaStream = stream;
+          video.src = '';
+          video.srcObject = stream;
+          video.muted = true; // Prevent speaker feedback loop in live mic mode
+          await video.play();
+          await connectMicAudio(stream);
+
+          state.hasSource = true;
+          state.locked = false;
+          el.chkMirror.checked = (state.facingMode === 'user');
+          el.btnFlipCam.disabled = false;
+          el.btnRecordCam.disabled = false;
+          el.tapHint.textContent = 'Ketuk ujung atas pulpen di layar untuk mengunci';
+          el.tapHint.classList.remove('hidden');
+          setStatus('KAMERA AKTIF', 'active');
+        } catch (err) {
+          alert('Gagal membuka kamera/mikrofon: ' + err.message + '\nPastikan dibuka lewat HTTPS (GitHub Pages) atau localhost dan izin diberikan.');
+        }
+      }
+
+      el.btnStartCam.addEventListener('click', startCamera);
+      el.btnFlipCam.addEventListener('click', () => {
+        state.facingMode = (state.facingMode === 'environment') ? 'user' : 'environment';
+        startCamera();
+      });
+
+      // ==========================================================
+      // 9:16 VIDEO EXPORT (MediaRecorder WITH MIME FALLBACK)
+      // ==========================================================
+      function pickSupportedMime() {
+        const candidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        for (const mime of candidates) {
+          if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mime)) {
+            return mime;
+          }
+        }
+        return '';
+      }
+
+      async function toggleRecording() {
+        if (state.isRecording) {
+          stopRecording();
+          return;
+        }
+        if (!state.hasSource) return;
+
+        await ensureAudioContext();
+        if (state.mode === 'upload') {
+          await connectVideoAudio();
+        }
+
+        const canvasStream = canvas.captureStream(30);
+        const tracks = [...canvasStream.getVideoTracks()];
+        if (state.recordAudioDest && state.recordAudioDest.stream) {
+          tracks.push(...state.recordAudioDest.stream.getAudioTracks());
+        }
+        const combined = new MediaStream(tracks);
+
+        const mime = pickSupportedMime();
+        state.recordedChunks = [];
+        try {
+          state.recorder = mime
+            ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 4500000 })
+            : new MediaRecorder(combined);
+        } catch (err) {
+          alert('MediaRecorder gagal dimulai di browser ini: ' + err.message);
+          return;
+        }
+
+        state.recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) state.recordedChunks.push(ev.data);
+        };
+
+        state.recorder.onstop = () => {
+          const finalMime = state.recorder.mimeType || mime || 'video/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(state.recordedChunks, { type: finalMime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+          a.href = url;
+          a.download = `pen-motion-hud-9x16-${stamp}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        };
+
+        state.recorder.start(250);
+        state.isRecording = true;
+        setStatus('MEREKAM...', 'rec');
+        el.btnRecordUpload.textContent = '⏹ Stop & Unduh';
+        el.btnRecordCam.textContent = '⏹ Stop';
+        el.btnRecordUpload.classList.replace('btn-orange', 'btn-danger');
+        el.btnRecordCam.classList.replace('btn-orange', 'btn-danger');
+
+        if (state.mode === 'upload' && video.paused) {
+          await video.play();
+          el.btnPlayPause.textContent = '⏸ Pause';
+        }
+      }
+
+      function stopRecording() {
+        if (!state.isRecording) return;
+        state.isRecording = false;
+        try { state.recorder.stop(); } catch (_) {}
+        setStatus(state.locked ? 'LOCKED' : 'SELESAI', 'active');
+        el.btnRecordUpload.textContent = '⏺ Rekam 9:16';
+        el.btnRecordCam.textContent = '⏺ Rekam';
+        el.btnRecordUpload.classList.replace('btn-danger', 'btn-orange');
+        el.btnRecordCam.classList.replace('btn-danger', 'btn-orange');
+      }
+
+      el.btnRecordUpload.addEventListener('click', toggleRecording);
+      el.btnRecordCam.addEventListener('click', toggleRecording);
+
+      // ==========================================================
+      // CONTROLS & CALIBRATION LISTENERS
+      // ==========================================================
+      el.btnUnlock.addEventListener('click', () => {
+        state.locked = false;
+        state.template = null;
+        state.activeStroke = null;
+        el.tapHint.classList.remove('hidden');
+        setStatus('SIAP KUNCI', '');
+      });
+
+      el.btnClearInk.addEventListener('click', () => {
+        state.strokes = [];
+        state.activeStroke = null;
+        state.inkX = 0;
+        state.inkY = 0;
+      });
+
+      el.btnNewLine.addEventListener('click', () => {
+        state.activeStroke = null;
+        state.inkX = 0;
+        state.inkY += 46;
+      });
+
+      el.audioThresh.addEventListener('input', () => {
+        el.valAudioThresh.textContent = el.audioThresh.value + '%';
+        el.meterThresh.style.left = el.audioThresh.value + '%';
+      });
+      el.meterThresh.style.left = el.audioThresh.value + '%';
+
+      el.scaleSlider.addEventListener('input', () => {
+        el.valScale.textContent = Number(el.scaleSlider.value).toFixed(1) + 'x';
+      });
+
+      el.smoothSlider.addEventListener('input', () => {
+        el.valSmooth.textContent = Number(el.smoothSlider.value).toFixed(2);
+      });
+
+      el.zoomSlider.addEventListener('input', () => {
+        el.valZoom.textContent = Number(el.zoomSlider.value).toFixed(2) + 'x';
+      });
+
+      // ==========================================================
+      // GEMINI VISION API DECODER (ZERO-BACKEND)
+      // ==========================================================
+      el.btnSaveKey.addEventListener('click', () => {
+        const key = el.apiKeyInput.value.trim();
+        localStorage.setItem('pmhs_gemini_key', key);
+        el.keyStatus.textContent = key ? 'Tersimpan' : 'Dihapus';
+        el.aiLog.textContent = key
+          ? 'Gemini API Key tersimpan aman di localStorage browser Anda.'
+          : 'API Key dihapus dari browser.';
+      });
+
+      el.manualTextInput.addEventListener('input', () => {
+        state.decodedFullText = el.manualTextInput.value;
+        state.decodedVisibleCount = state.decodedFullText.length;
+      });
+
+      el.btnClearText.addEventListener('click', () => {
+        state.decodedFullText = '';
+        state.decodedVisibleCount = 0;
+        el.manualTextInput.value = '';
+      });
+
+      el.btnDecodeAI.addEventListener('click', async () => {
+        const key = el.apiKeyInput.value.trim();
+        const model = el.modelInput.value.trim() || 'gemini-2.5-flash';
+
+        if (state.strokes.length === 0) {
+          el.aiLog.textContent = 'Belum ada goresan lintasan di panel gelap. Kunci ujung pulpen dan rekam/putar gerakan menulis terlebih dahulu.';
+          return;
+        }
+        if (!key) {
+          el.aiLog.textContent = 'Masukkan Gemini API Key terlebih dahulu (atau ketik teks manual di kolom bawah untuk menguji panel kertas).';
+          return;
+        }
+
+        // Render high-contrast black-on-white snapshot of raw strokes for best Vision OCR accuracy
+        drawTrajectoryInRect(aiCtx, 0, 0, aiCanvas.width, aiCanvas.height, state.strokes, false);
+        const base64Img = aiCanvas.toDataURL('image/png').split(',')[1];
+
+        el.btnDecodeAI.disabled = true;
+        el.aiLog.textContent = 'Mengirim lintasan mentah ke Gemini Vision API...';
+
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+          const prompt = [
+            'Gambar ini adalah lintasan mentah tulisan tangan yang direkonstruksi dari inversi gerakan ujung atas pulpen (mungkin sedikit berisik atau terdistorsi).',
+            'Tugasmu: baca huruf atau kata yang paling mungkin tertulis secara objektif.',
+            'Aturan penting:',
+            '1. Jika lintasan jelas membentuk kata/huruf, kembalikan HANYA teks hasil bacaan pada baris pertama, lalu baris kedua berisi tingkat keyakinan (Rendah/Sedang/Tinggi) dan alasan singkat.',
+            '2. Jika lintasan terlalu acak atau tidak terbaca sebagai huruf, jawab jujur "[Belum terbaca jelas]" pada baris pertama dan sarankan perbaikan (mis. balik sumbu X/Y atau stabilkan kamera) pada baris kedua.'
+          ].join('\n');
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/png', data: base64Img } }
+                ]
+              }]
+            })
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+          }
+
+          const rawText = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+            ? data.candidates[0].content.parts.map((p) => p.text || '').join('').trim()
+            : '';
+
+          if (!rawText) {
+            el.aiLog.textContent = 'Gemini tidak mengembalikan teks. Coba perjelas goresan.';
+          } else {
+            const lines = rawText.split('\n').map((s) => s.trim()).filter(Boolean);
+            const decoded = lines[0] || '';
+            const note = lines.slice(1).join(' ');
+            state.decodedFullText = decoded;
+            state.decodedVisibleCount = 0;
+            state.lastCharRevealMs = performance.now();
+            el.manualTextInput.value = decoded;
+            el.aiLog.textContent = `Hasil: "${decoded}"${note ? ' — ' + note : ''}`;
+          }
+        } catch (err) {
+          el.aiLog.textContent = 'Gagal memanggil Gemini API: ' + err.message;
+        } finally {
+          el.btnDecodeAI.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
